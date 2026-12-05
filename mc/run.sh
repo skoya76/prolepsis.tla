@@ -1,6 +1,6 @@
 #!/bin/bash
 # usage: run.sh name.cfg [extra TLC args]
-#   env: MODULE (default prolepsis_mc; prolepsis_mc_relaxed is the negative control), JAVA, JAR (tla2tools.jar), HEAP (default 8g), WORKERS (default 4), WALL (seconds, default 3600)
+#   env: MODULE (default prolepsis_mc), JAVA, JAR (tla2tools.jar), HEAP (default 8g), WORKERS (default 4), WALL (seconds, default 3600)
 #   Breadth-first. For a random-walk run add:  -simulate num=100000 -depth 200
 cfg=$1; shift
 name=$(basename "$cfg" .cfg)

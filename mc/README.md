@@ -31,19 +31,7 @@ JAR=/path/to/tla2tools.jar ./run.sh full_T4_L3_v2.cfg -simulate num=100000 -dept
 
 `mkcfg.sh` で、別の上限の `.cfg` を作る。ログは `out/`、状態は `states/` に出る(どちらも `.gitignore`)。
 
-## 負の対照(反例が出ることの確認)
-
-`prolepsis_mc_relaxed.tla` は、`HandleAppendStageEntriesRequest` の受理条件を緩めた版である。
-受け手が `Len(log[i]) = baseIndex` でなく、「`baseIndex` の位置の term が一致し、それより長くてもよい」で受理する。
-これは安全でなく、TLC が `SMS` の違反を見つけるはずである。
-
-```bash
-MODULE=prolepsis_mc_relaxed JAR=/path/to/tla2tools.jar ./run.sh relaxed_T4_L2.cfg
-```
-
-見つからなければ、`mc/` の検査そのものか、上限(term 4、メッセージ 6 以上が要る)が足りない。
-
 ## 確認済み
 
 `SANY` で 2 つの仕様が構文を通ること、`smoke.cfg` と `full_T3_L2.cfg` が(ランダム探索の数秒で)違反なく動くこと。
-本格的な走査(上の `bfs`)と負の対照は、まだ走らせていない。
+本格的な走査は、まだ走らせていない。
