@@ -809,8 +809,8 @@ LeaderUnique == \A i, j \in Server :
 
 CONSTANTS MaxTerm, MaxLen, MaxSeq, MaxMsgs, MaxCount
 
-\* ProleptorOf for a model with three servers: the proleptor rotates.
-PCycle(t) == 1 + (t % 3)
+\* ProleptorOf for a model with servers 1..N: the proleptor rotates.
+PCycle(t) == 1 + (t % Cardinality(Server))
 
 \* Finite set of terms for the stageLog domain (Term <- TermSet).
 TermSet == 0..(MaxTerm + 1)

@@ -1,7 +1,8 @@
 #!/bin/bash
-# usage: mkcfg.sh out.cfg NEXT maxTerm maxLen maxSeq maxMsgs maxCount "values"
+# usage: mkcfg.sh out.cfg NEXT maxTerm maxLen maxSeq maxMsgs maxCount "values" [nServers=3]
 #   NEXT: McNext (full) | McNextNoDup | McNextNoFault
-out=$1; next=$2; mt=$3; ml=$4; ms=$5; mm=$6; mc=$7; vals=$8
+out=$1; next=$2; mt=$3; ml=$4; ms=$5; mm=$6; mc=$7; vals=$8; n=${9:-3}
+servers=$(seq -s, 1 $n)
 cat > "$out" <<CFG
 INIT McInit
 NEXT $next
@@ -11,7 +12,7 @@ CONSTANTS
 Value = {$vals}
 ProleptorOf <- PCycle
 Term <- TermSet
-Server = {1, 2, 3}
+Server = {${servers//,/, }}
 MaxTerm = $mt
 MaxLen = $ml
 MaxSeq = $ms
