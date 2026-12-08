@@ -793,11 +793,6 @@ McSpec == McInit /\ [][McNext]_vars
 \* longest committed log.
 SMS == ~violated
 
-\* State Machine Safety at one time: committed prefixes of two servers agree.
-SMSNow == \A i, j \in Server : \A x \in 1..Len(log[i]) :
-              (x <= commitIndex[i] /\ x <= commitIndex[j] /\ x <= Len(log[j])) =>
-                  log[i][x] = log[j][x]
-
 CommitBound == \A i \in Server : commitIndex[i] <= Len(log[i])
 
 \* At most one leader per term.

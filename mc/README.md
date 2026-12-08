@@ -1,37 +1,39 @@
-# mc: model checking 用の Prolepsis 仕様
+# mc: Prolepsis specification for model checking
 
-`../prolepsis.tla`(`define-prolepsis` の仕様)から、証明のためだけの変数を削った TLC 用の版である。
-`../prolepsis.tla` は変えていない。TLC 用の変更はこのディレクトリの中だけにある。
+`prolepsis_mc.tla` is a TLC version of `../prolepsis.tla` (the Prolepsis specification) with the variables that exist only for the proof removed.
+`../prolepsis.tla` is unchanged. All changes for TLC are inside this directory.
 
-## 削ったもの
+## What was removed
 
-- 履歴変数 `elections`、`allLogs`、`voterLog`
-- メッセージの `mlog`(RequestVote 応答と AppendEntries 要求)
-- log の entry の `canonicalized`
-- それに伴う `Next` の `allLogs'` と `StartLeadership` の `elections'`
+- The history variables `elections`, `allLogs` and `voterLog`.
+- The `mlog` field of messages (RequestVote responses and AppendEntries requests).
+- The `canonicalized` flag of log entries.
+- The corresponding updates in `Next` (`allLogs'`) and in `StartLeadership` (`elections'`).
 
-プロトコルの動作(`prolepsis.tla` の他の定義)は、そのままである。log の entry は `[term, value]` になる。
+The protocol actions (all other definitions of `prolepsis.tla`) are unchanged. A log entry is `[term, value]`.
 
-## 足したもの
+## What was added
 
-- ghost 変数 `committed`(これまでにコミットされた最長の列)と `violated`(コミットされた接頭辞が、それと食い違ったことがあるか)。
-  `McNext` が、各ステップで `commitIndex` の接頭辞から更新する。論文の State Machine Safety(時間をまたぐ形)はこれで検査する。
-- 不変条件: `SMS`(`~violated`)、`SMSNow`(同時刻の一致)、`CommitBound`、`LeaderUnique`。
-- 有限モデルの定義: `Bound`(term・log の長さ・メッセージ数・同じメッセージの個数の上限)、`TermSet`(`Term <- TermSet`)、`PCycle`(proleptor が順に回る。台数に依らない)。
-- Next の版: `McNext`(全部)、`McNextNoDup`(メッセージの複製なし)、`McNextNoFault`(Restart と、メッセージの複製・消失なし)。小さい版は大きい版の部分集合なので、反例が出れば元の仕様の反例になる。
+- Ghost variables `committed` (the longest committed log seen so far) and `violated` (whether a committed prefix has ever conflicted with it).
+  `McNext` updates them at every step from the `commitIndex` prefixes. State Machine Safety in its cross-time form (the form in the paper) is checked with them.
+- Invariants: `SMS` (`~violated`; it also implies agreement at a single time), `CommitBound` and `LeaderUnique`.
+- Definitions for a finite model: `Bound` (limits on terms, log length, number of messages, and copies of one message), `TermSet` (`Term <- TermSet`) and `PCycle` (the proleptor rotates; works for any number of servers).
+- Variants of `Next`: `McNext` (everything), `McNextNoDup` (no message duplication) and `McNextNoFault` (no Restart, and no message duplication or loss). A smaller variant allows a subset of the behaviors of a larger one, so a counterexample found in it is also a counterexample of the full specification.
 
-## 使い方
+## Usage
 
 ```bash
-# 例: 1 台のサーバーで、4 workers、ヒープ 8g
+# Example: 4 workers, 8g heap
 JAR=/path/to/tla2tools.jar ./run.sh full_T3_L2.cfg
-# ランダム探索
+# Random exploration
 JAR=/path/to/tla2tools.jar ./run.sh full_T4_L3_v2.cfg -simulate num=100000 -depth 200
 ```
 
-`mkcfg.sh` で、別の上限の `.cfg` を作る。最後の引数にサーバー数を渡せる(省略で 3)。5 台用に `smoke5.cfg` と `nofault_T2_L1_n5.cfg`(上限は最小)を置いてある。n-1 の準過半数が過半数と異なるのは 5 台からなので、fast path の検査には 5 台が要る。ログは `out/`、状態は `states/` に出る(どちらも `.gitignore`)。
+`mkcfg.sh` generates a `.cfg` with other bounds; its last argument is the number of servers (default 3).
+`smoke5.cfg` and `nofault_T2_L1_n5.cfg` are the smallest 5-server models. The n-1 super-quorum differs from a majority only from 5 servers on, so checking the fast path needs 5 servers.
+Logs go to `out/` and TLC state to `states/` (both are in `.gitignore`).
 
-## 確認済み
+## Checked so far
 
-`SANY` で 2 つの仕様が構文を通ること、`smoke.cfg` と `full_T3_L2.cfg` が(ランダム探索の数秒で)違反なく動くこと。
-`smoke5.cfg` も、ランダム探索の数秒で違反なく動く。本格的な走査は、まだ走らせていない。
+`SANY` parses both specifications, and `smoke.cfg`, `full_T3_L2.cfg` and `smoke5.cfg` run without a violation in a few seconds of random exploration.
+No exhaustive run has been done yet.

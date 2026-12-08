@@ -7,7 +7,7 @@ cat > "$out" <<CFG
 INIT McInit
 NEXT $next
 CONSTRAINT Bound
-INVARIANTS SMS SMSNow CommitBound LeaderUnique
+INVARIANTS SMS CommitBound LeaderUnique
 CONSTANTS
 Value = {$vals}
 ProleptorOf <- PCycle
