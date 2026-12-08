@@ -1,12 +1,12 @@
 ------------------------------ MODULE SLBridge ------------------------------
 (***************************************************************************)
-(* 橋渡し: 履歴変数つきの新仕様 NUSpec が、写像を通して旧仕様の履歴変数つき  *)
-(* 仕様 O!USpec の振る舞いになること、したがって旧チェーンの最終定理 (State *)
-(* Machine Safety) が新仕様で成り立つこと。                                  *)
+(* Bridge: the new specification with history variables, NUSpec, becomes, through the mapping, a behavior of the old specification *)
+(* with history variables, O!USpec; hence the final theorem of the old chain (State *)
+(* Machine Safety) holds for the new specification.              *)
 (***************************************************************************)
 EXTENDS SLSim5
 
-\* 履歴変数の初期条件と更新式 (旧チェーンの RInit..UInit, RNext..UNext の履歴の部分そのまま)
+\* Initial conditions and update formulas of the history variables (the history parts of RInit..UInit and RNext..UNext of the old chain, unchanged)
 HInit == /\ vh = {} /\ hb = {} /\ hl = {}
          /\ hm = DOMAIN MB /\ htl = {<<k, currentTerm[k], log[k]>> : k \in Server}
          /\ hc = {} /\ hv = {} /\ hacc = {} /\ hz = {}
@@ -77,8 +77,8 @@ Com(i, x, e) == x \in Nat /\ x >= 1 /\ x <= commitIndex[i] /\ x <= Len(log[i]) /
 LEMMA ComEq == ASSUME NEW i, NEW x, NEW e PROVE O!Com(i, x, e) = Com(i, x, e)
 BY DEF O!Com, Com
 
-\* 旧チェーンの ASSUME (ServerAssm, NilAssm, MsgTypeAssm, StateAssm, MsgDistinct) を、新チェーンの同じ仮定から示す。
-\* (O!IsFiniteSet は INSTANCE で別の記号になるが、定義は同じ。)
+\* Show the ASSUMEs of the old chain (ServerAssm, NilAssm, MsgTypeAssm, StateAssm, MsgDistinct) from the same assumptions of the new chain.
+\* (O!IsFiniteSet becomes a different symbol through INSTANCE, but the definition is the same.)
 LEMMA OAssms == O!ServerAssm /\ O!NilAssm /\ O!MsgTypeAssm /\ O!StateAssm /\ O!MsgDistinct
 <1>1. \A S : O!IsFiniteSet(S) <=> IsFiniteSet(S)  BY DEF O!IsFiniteSet, IsFiniteSet
 <1>2. O!ServerAssm  BY <1>1, ServerAssm DEF O!ServerAssm

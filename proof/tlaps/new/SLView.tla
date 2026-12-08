@@ -1,10 +1,10 @@
 ------------------------------ MODULE SLView ------------------------------
 (***************************************************************************)
-(* stageLog 版の仕様から旧仕様 (stage entry の集合) への refinement 写像。 *)
-(*   stageEntries        := SE  (列から作る stage entry の集合)            *)
+(* The refinement mapping from the stageLog version of the specification to the old specification (a set of stage entries). *)
+(*   stageEntries        := SE  (the set of stage entries built from the sequences) *)
 (*   voterStageEntries   := VSE                                           *)
-(*   messages            := MB  (RequestVote の応答だけ列を集合に直す)    *)
-(* 旧チェーン (ProlepsisSep まで、変更なし) を O! として使う。            *)
+(*   messages            := MB  (only the sequences in RequestVote responses are turned into sets) *)
+(* The old chain (up to ProlepsisSep, unchanged) is used as O!. *)
 (***************************************************************************)
 EXTENDS SLExtra
 
@@ -381,7 +381,7 @@ LEMMA ExtAt ==
 <1>2. Len(a.values) > 0  BY <1>1, SMT
 <1> QED BY <1>2 DEF Ext
 
-\* 候補者が集めた列は、同じ term の列どうしで共通の接頭辞を持つ。
+\* The sequences collected by a candidate share a common prefix among those of the same term.
 LEMMA VoterCons ==
   ASSUME PF, NEW i \in Server, NEW j \in Server, NEW j2 \in Server, NEW u \in Nat, NEW k \in Nat,
          1 <= k, k <= Len(voterStageLog[i][j][u].values), k <= Len(voterStageLog[i][j2][u].values)

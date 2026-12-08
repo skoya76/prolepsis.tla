@@ -1,7 +1,7 @@
 ------------------------------ MODULE SLSim4 ------------------------------
 (***************************************************************************)
-(* Receive の続き: stage に触れるハンドラ (RequestVote の要求と応答、        *)
-(* RequestLeadership の要求、AppendStageEntries の要求)。                   *)
+(* Continued from Receive: the handlers that touch stage (the RequestVote request and response, *)
+(* the RequestLeadership request, and the AppendStageEntries request). *)
 (***************************************************************************)
 EXTENDS SLSim3
 

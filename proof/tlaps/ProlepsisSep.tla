@@ -93,7 +93,7 @@ THEOREM SMSSeparateTimes ==
 <1> QED BY <1>17, <1>18, <1>19, <1>16a, PTL
 
 
-\* (refinement で使うための言い換え: USpec と UVars を式で書いたもの)
+\* (a restatement for use in the refinement: USpec and UVars written as expressions)
 THEOREM FinalSMSx == (UInit /\ [][UNext]_<<<<messages, allLogs, <<currentTerm, state, votedFor>>, <<votesResponded, votesGranted, voterLog, voterStageEntries>>, <<nextIndex, matchIndex, elections>>, <<log, commitIndex>>, <<stageEntries, stageMatchSeq>>>>, vh, hb, hl, hm, htl, hc, hv, hacc, hz, hk>>) => [](SMS)
 BY FinalSMS DEF USpec, UVars, vars, serverVars, candidateVars, leaderVars, logVars, stageVars
 

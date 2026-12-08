@@ -1,6 +1,6 @@
 ------------------------------ MODULE SLSim5 ------------------------------
 (***************************************************************************)
-(* Receive、DuplicateMessage、DropMessage、そして Next 全体の写像。          *)
+(* The mapping of Receive, DuplicateMessage, DropMessage, and then the whole of Next. *)
 (***************************************************************************)
 EXTENDS SLSim4b
 

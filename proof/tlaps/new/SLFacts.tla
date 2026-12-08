@@ -1,8 +1,8 @@
 --------------------------- MODULE SLFacts ---------------------------
 (***************************************************************************)
-(* 手証明 (tex/proof-section/main.tex) が使う数え上げの事実 (Num) と、     *)
-(* 末尾の順序 \succeq の性質を、仕様 prolepsis.tla の定義そのものについて  *)
-(* TLAPS で証明する。                                                      *)
+(* The counting facts (Num) used by the manual proof (tex/proof-section/main.tex), and *)
+(* the properties of the order \succeq on log ends, proved in TLAPS about the very *)
+(* definitions of the specification prolepsis.tla.                   *)
 (*   tlapm -I ../spec SLFacts.tla                                   *)
 (***************************************************************************)
 EXTENDS prolepsis, FiniteSetTheorems, TLAPS
@@ -19,14 +19,14 @@ BY ServerAssm, FS_CardinalityType, FS_EmptySet DEF n
 LEMMA QDef == q \in Nat /\ 2 * q > n /\ 2 * (q - 1) <= n /\ q <= n /\ q >= 1
 BY NType DEF q
 
-\* Quorum (仕様は「2 倍が n を超える」で定義) は「大きさ q 以上」と同じ。
+\* Quorum (the specification defines it as "twice its size exceeds n") is the same as "size at least q".
 THEOREM QuorumIsSizeQ ==
   ASSUME NEW Q \in SUBSET Server
   PROVE  Q \in Quorum <=> Cardinality(Q) >= q
 <1>1. Cardinality(Q) \in Nat  BY ServerAssm, FS_Subset, FS_CardinalityType
 <1>. QED  BY <1>1, NType, QDef DEF Quorum, n
 
-\* 任意の 2 つの quorum は交わる。
+\* Any two quorums intersect.
 THEOREM QuorumIntersect ==
   ASSUME NEW Q1 \in Quorum, NEW Q2 \in Quorum
   PROVE  Q1 \cap Q2 # {}
@@ -37,11 +37,11 @@ THEOREM QuorumIntersect ==
   BY <1>2, NType DEF Quorum, n
 <1>. QED  BY <1>1, <1>3, ServerAssm, FS_MajoritiesIntersect
 
-\* SuperQuorum の要素は quorum である (定義そのもの)。
+\* An element of SuperQuorum is a quorum (this is the definition itself).
 THEOREM SuperQuorumIsQuorum == SuperQuorum \subseteq Quorum
 BY DEF SuperQuorum
 
-\* SuperQuorum の大きさ: |S| >= q かつ |S| >= n - 1 (定義そのもの)。
+\* Size of SuperQuorum: |S| >= q and |S| >= n - 1 (this is the definition itself).
 THEOREM SuperQuorumSize ==
   ASSUME NEW S \in SuperQuorum
   PROVE  Cardinality(S) >= q /\ Cardinality(S) >= n - 1
@@ -49,7 +49,7 @@ THEOREM SuperQuorumSize ==
 <1>2. S \in SUBSET Server  BY <1>1 DEF Quorum
 <1>. QED  BY <1>1, <1>2, QuorumIsSizeQ DEF n
 
-\* quorum を含む Server の部分集合は quorum。
+\* A subset of Server that contains a quorum is a quorum.
 THEOREM QuorumSuperset ==
   ASSUME NEW Q \in Quorum, NEW X, Q \subseteq X, X \subseteq Server
   PROVE  X \in Quorum
@@ -62,9 +62,9 @@ THEOREM QuorumSuperset ==
 <1>6. X \in Quorum <=> Cardinality(X) >= q  BY <1>5, QuorumIsSizeQ
 <1>. QED  BY <1>2, <1>3, <1>4, <1>6, QDef
 
-\* 補題 8 の場合 2: p \in W \in SuperQuorum, Q \in Quorum, p \notin Q ならば
-\* |Q \cap (W \ {p})| >= q - 1 であり、(Q \cap (W \ {p})) \cup {p} は quorum。
-\* (Q と W \ {p} はどちらも Server \ {p} (n-1 個) の部分集合で |W \ {p}| >= n-2。)
+\* Lemma 8, case 2: if p \in W \in SuperQuorum, Q \in Quorum and p \notin Q, then
+\* |Q \cap (W \ {p})| >= q - 1, and (Q \cap (W \ {p})) \cup {p} is a quorum.
+\* (Q and W \ {p} are both subsets of Server \ {p} (n-1 elements), and |W \ {p}| >= n-2.)
 THEOREM Case2 ==
   ASSUME NEW p, NEW Q \in Quorum, p \notin Q, NEW W \in SuperQuorum, p \in W
   PROVE  /\ Cardinality(Q \cap (W \ {p})) >= q - 1
@@ -100,7 +100,7 @@ THEOREM Case2 ==
 <1>17. Cardinality((Q \cap B) \cup {p}) >= q  BY <1>13, <1>15, <1>12, QDef
 <1>. QED  BY <1>13, <1>16, <1>17, QuorumIsSizeQ
 
-\* 定理 1 (AdvanceCommitIndex): {i} が SuperQuorum に入るのは n = 1 のときだけ。
+\* Theorem 1 (AdvanceCommitIndex): {i} is in SuperQuorum only when n = 1.
 THEOREM SingletonSuperQuorum ==
   ASSUME NEW i \in Server, {i} \in SuperQuorum
   PROVE  n = 1
@@ -110,7 +110,7 @@ THEOREM SingletonSuperQuorum ==
 <1>. QED  BY <1>4, NType, QDef
 
 -----------------------------------------------------------------------------
-(* 末尾の順序 \succeq (prolepsis.tla 178 行) *)
+(* The order \succeq on log ends (line 178 of prolepsis.tla) *)
 
 EndRec == [term : Nat, index : Nat]
 
@@ -137,7 +137,7 @@ THEOREM SucceqAntisym ==
   \A x, y \in EndRec : x \succeq y /\ y \succeq x => x = y
 BY SMTT(60) DEF EndRec, \succeq
 
-\* LastLog と LastLogIfCanonicalized は EndRec に入る。
+\* LastLog and LastLogIfCanonicalized are in EndRec.
 LogEntryType == [term : Nat, value : Value, canonicalized : BOOLEAN]
 
 THEOREM LastLogType ==
@@ -145,8 +145,8 @@ THEOREM LastLogType ==
   PROVE  LastLog(l) \in EndRec
 BY DEF LastLog, LastTerm, EndRec, LogEntryType
 
-\* 旧版 (stage entry の集合) の LastLogIfCanonicalized。証明の中では stage entry の record を
-\* 引数とするこの形を使い、仕様の LastLogIfCanonicalized(u, s) (stage 列) との対応は下で示す。
+\* LastLogIfCanonicalized of the old version (stage entries as a set). The proof uses this form, which takes a stage entry record as
+\* its argument; the correspondence with the LastLogIfCanonicalized(u, s) of the specification (a stage sequence) is shown below.
 LLCO(entry) == [term  |-> entry.term,
                 index |-> entry.baseIndex + entry.seq]
 
@@ -155,15 +155,15 @@ THEOREM LastLogIfCanonicalizedType ==
   PROVE  LLCO(e) \in EndRec
 BY DEF LLCO, EndRec
 
-\* 仕様の LastLogIfCanonicalized(u, s) は、列 s の最後の entry の LLCO である。
+\* The LastLogIfCanonicalized(u, s) of the specification is the LLCO of the last entry of the sequence s.
 THEOREM LLCSeq ==
   ASSUME NEW u, NEW s, NEW k
   PROVE  LastLogIfCanonicalized(u, s) = LLCO([term |-> u, seq |-> Len(s.values), baseIndex |-> s.baseIndex,
                                               baseTerm |-> s.baseTerm, value |-> k])
 BY DEF LLCO, LastLogIfCanonicalized
 
-\* 補題 end の場合分け: LastLogIfCanonicalized は canonicalized = TRUE なので、
-\* x \succeq LLCO(e) は次の 3 通りのどれかである。
+\* Case analysis of Lemma end: LastLogIfCanonicalized has canonicalized = TRUE, so
+\* x \succeq LLCO(e) is one of the following three cases.
 THEOREM SucceqStageCases ==
   ASSUME NEW x \in EndRec, NEW e
   PROVE  x \succeq LLCO(e) <=>
@@ -171,8 +171,8 @@ THEOREM SucceqStageCases ==
            \/ x.term = e.term /\ x.index >= e.baseIndex + e.seq
 BY DEF EndRec, \succeq, LLCO
 
-\* 補題 lc の場合 2: 同じ term なら seq の大きい stage entry の末尾が大きい
-\* (同じ term の stage entry は baseIndex が等しい: 補題 stage (a))。
+\* Lemma lc, case 2: for the same term, the stage entry with the larger seq has the larger end
+\* (stage entries of the same term have the same baseIndex: Lemma stage (a)).
 THEOREM LastLogIfCanonicalizedMono ==
   ASSUME NEW e1, NEW e2,
          e1.term \in Nat, e1.baseIndex \in Nat, e1.seq \in Nat,
@@ -182,7 +182,7 @@ THEOREM LastLogIfCanonicalizedMono ==
   PROVE  LLCO(e1) \succeq LLCO(e2)
 BY DEF LLCO, \succeq
 
-\* 補題 end の最後: LastTerm(l) < u なら \succeq は成り立たない。
+\* Last part of Lemma end: if LastTerm(l) < u then \succeq does not hold.
 THEOREM SucceqNeedsTerm ==
   ASSUME NEW x \in EndRec, NEW y \in EndRec, x.term < y.term
   PROVE  ~(x \succeq y)

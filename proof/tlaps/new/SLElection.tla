@@ -1,8 +1,8 @@
 ------------------------- MODULE SLElection -------------------------
 (***************************************************************************)
-(* 試作: 補題 2 (Election Safety) の骨格を仕様に対して TLAPS で証明する。   *)
-(* 履歴変数 vh (投票の履歴 <<server, term, votedFor>>) を足した仕様       *)
-(* PInit / PNext の上で、帰納的不変条件を示す。                            *)
+(* Prototype: prove the skeleton of Lemma 2 (Election Safety) for the specification in TLAPS. *)
+(* On PInit / PNext, which add the history variable vh (vote history <<server, term, votedFor>>) *)
+(* to the specification, show an inductive invariant.       *)
 (*   tlapm --cleanfp -I ../spec SLElection.tla                      *)
 (***************************************************************************)
 EXTENDS SLFacts
@@ -101,13 +101,13 @@ LEMMA DiscardDomain ==
   PROVE  DOMAIN messages' \subseteq DOMAIN messages
 BY BagDomain DEF Discard
 
-\* vh' の新しい要素は、いまの term の投票である。
+\* The new element of vh' is a vote in the current term.
 LEMMA VhNew ==
   ASSUME PNext, NEW a \in vh'
   PROVE  a \in vh \/ \E j \in Server : votedFor'[j] # Nil /\ a = <<j, currentTerm'[j], votedFor'[j]>>
 BY DEF PNext
 
-\* 1 ステップで成り立つ性質 (各遷移ごとに示し、Inv が保たれることを一度で示す)。
+\* Properties that hold in one step (shown for each transition, then used to show once that Inv is preserved).
 Good ==
   /\ currentTerm' \in [Server -> Nat]
   /\ votedFor' \in [Server -> Server \cup {Nil}]
@@ -176,7 +176,7 @@ THEOREM GoodImpliesInv == TypeOK /\ Inv /\ PNext /\ Good => TypeOK' /\ Inv'
   <2> SUFFICES ASSUME NEW a \in vh', NEW b \in vh', a[1] = b[1], a[2] = b[2]
                PROVE  a[3] = b[3]
       OBVIOUS
-  \* 新しい要素は現在の term の投票なので <1>3 と <1>2 の形から導く。
+  \* The new element is a vote in the current term, so it follows from the forms of <1>3 and <1>2.
   <2>1. a[1] \in Server /\ b[1] \in Server /\ a[2] \in Nat
     BY <1>1
   <2>2. CASE a[2] = currentTerm'[a[1]]
@@ -184,7 +184,7 @@ THEOREM GoodImpliesInv == TypeOK /\ Inv /\ PNext /\ Good => TypeOK' /\ Inv'
       BY <2>2, <1>3
     <3> QED BY <3>1
   <2>3. CASE a[2] # currentTerm'[a[1]]
-    \* a, b ともに古い要素である (新しい要素の term は currentTerm'[j] だから)
+    \* Both a and b are old elements (since the term of the new element is currentTerm'[j])
     <3>1. a \in vh /\ b \in vh
       BY <2>3, VhNew
     <3> QED BY <3>1 DEF Inv
@@ -627,8 +627,8 @@ THEOREM InvImpliesES == Inv => ElectionSafety
 
 PSpec == PInit /\ [][PNext]_<<vars, vh>>
 
-\* 補題 2 (Election Safety): 履歴変数 vh を足した仕様のすべての到達可能状態で、
-\* 同じ term の選挙の leader は一意である。
+\* Lemma 2 (Election Safety): in every reachable state of the specification extended with the history variable vh,
+\* the leader of the election of a given term is unique.
 THEOREM ElectionSafetyThm == PSpec => []ElectionSafety
 <1>1. PInit => TypeOK /\ Inv
   BY InitInv

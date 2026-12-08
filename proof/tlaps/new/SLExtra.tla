@@ -1,10 +1,10 @@
 ------------------------------ MODULE SLExtra ------------------------------
 (***************************************************************************)
-(* SLIT の PF に足りない補助の不変条件 EX:                                  *)
-(*   空の列は EmptyStage に正規化されている (stageLog, voterStageLog,      *)
-(*   RequestVote の応答の列)、RequestVote の応答のレコードの形、          *)
-(*   RequestLeadership の mlastLog の型。                                   *)
-(* refinement 写像が単射であること、順序の比較が数であることに使う。      *)
+(* The auxiliary invariant EX that SLIT's PF lacks:            *)
+(*   an empty sequence is normalized to EmptyStage (stageLog, voterStageLog, *)
+(*   and the sequences in RequestVote responses), the shape of RequestVote response records, *)
+(*   and the type of mlastLog in RequestLeadership.                     *)
+(* Used to show that the refinement mapping is injective and that order comparisons are on numbers. *)
 (***************************************************************************)
 EXTENDS SLIT
 
@@ -34,7 +34,7 @@ LEMMA NMFrom ==
   PROVE  NM
 BY DEF NM
 
-\* 型が RequestVoteResponse でも RequestLeadershipRequest でもなければ EXm は自明
+\* If the type is neither RequestVoteResponse nor RequestLeadershipRequest, EXm is trivial
 LEMMA EXmOther ==
   ASSUME NEW x, x.mtype # RequestVoteResponse, x.mtype # RequestLeadershipRequest
   PROVE  EXm(x)
@@ -53,7 +53,7 @@ LEMMA EXGen ==
   <2> QED BY <2>1, <2>2 DEF NM
 <1> QED BY <1>1 DEF EX
 
-\* 変わらない stage 系の動作
+\* Actions that leave the stage variables unchanged
 LEMMA EXStatic ==
   ASSUME EX, stageLog' = stageLog, voterStageLog' = voterStageLog, NM
   PROVE  EX'
@@ -70,7 +70,7 @@ LEMMA EXRestartTimeout ==
   BY <1>1 DEF EX, NormS, EmptyStage
 <1> QED BY <1>2, EXGen DEF EX
 
-\* 列を延ばす動作 (ClientRequest の Proleptor, 受理) の一般形
+\* General form of the actions that extend a sequence (Proleptor in ClientRequest, acceptance)
 LEMMA EXGrow ==
   ASSUME EX, PFa, NEW i \in Server, NEW u \in Nat, NEW new \in SetS,
          Len(new.values) > 0 \/ new = stageLog[i][u],
@@ -243,7 +243,7 @@ LEMMA EXStep ==
           \/ m.mtype = AppendStageEntriesRequest /\ HandleAppendStageEntriesRequest(i, j, m)
           \/ m.mtype = AppendStageEntriesResponse /\ (DropStaleResponse(i, j, m) \/ HandleAppendStageEntriesResponse(i, j, m)))
     BY DEF Receive
-  \* 骨組みだけの動作 (stage 系は変わらず、メッセージは減るだけか、型が EXm を満たす 1 つが増える)
+  \* Skeleton-only actions (the stage variables are unchanged, and messages only decrease or one message satisfying the type EXm is added)
   <2>4. UpdateTerm(i, j, m) => EX'
     <3> SUFFICES ASSUME UpdateTerm(i, j, m) PROVE EX'  OBVIOUS
     <3>1. UNCHANGED <<stageLog, voterStageLog, messages>>  BY DEF UpdateTerm, candidateVars, stageVars

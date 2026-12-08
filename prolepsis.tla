@@ -13,7 +13,7 @@ CONSTANTS Server
 \* The set of requests that can go into the log
 CONSTANTS Value
 
-\* term を受け取り、その term の proleptor を返す演算子。仕様では定義せず、外部から与える。
+\* An operator that takes a term and returns the proleptor of that term. The specification does not define it; it is given from outside.
 CONSTANTS ProleptorOf(_)
 
 \* Server states.
@@ -81,8 +81,8 @@ VARIABLE votesGranted
 \* to that voter's log.
 VARIABLE voterLog
 
-\* voterStageLog[i][j] は server j が RequestVote の応答で Candidate i に報告した過去 term の
-\* stage log である。
+\* voterStageLog[i][j] is the stage log of past terms that server j reported to Candidate i
+\* in its RequestVote response.
 VARIABLE voterStageLog
 candidateVars == <<votesResponded, votesGranted, voterLog, voterStageLog>>
 
@@ -94,13 +94,13 @@ VARIABLE nextIndex
 VARIABLE matchIndex
 leaderVars == <<nextIndex, matchIndex, elections>>
 
-\* stageLog[i][u] は server i が持つ term u の stage 列である。proleptor p_u の列の接頭辞であり、
-\* 自分が作った列と受理した列を含む。log と同じくディスクに永続化する。
-\* stage entry の (term, seq) は (u, 列の添字) で決まる。
+\* stageLog[i][u] is the stage sequence of term u that server i holds. It is a prefix of the sequence of proleptor p_u and
+\* includes both the sequence it created and the one it accepted. Like log, it is persisted on disk.
+\* The (term, seq) of a stage entry is (u, index in the sequence).
 VARIABLE stageLog
 
-\* stageMatchSeq[i][j] は server j が受理済みと proleptor i が確認した stage entry の最大 seq
-\* である。
+\* stageMatchSeq[i][j] is the largest seq of a stage entry that proleptor i has confirmed as
+\* accepted by server j.
 VARIABLE stageMatchSeq
 stageVars == <<stageLog, stageMatchSeq>>
 
@@ -118,8 +118,8 @@ vars == <<messages, allLogs, serverVars, candidateVars, leaderVars, logVars,
 \* important property is that every quorum overlaps with every other.
 Quorum == {i \in SUBSET(Server) : Cardinality(i) * 2 > Cardinality(Server)}
 
-\* SuperQuorum は stage entry を即時コミットできる server の集合の集合である。6 台以上の偶数台では
-\* n-1 台でなく n-2 台で足りる。
+\* SuperQuorum is the set of server sets that can commit a stage entry immediately. With an even number of servers (6 or more),
+\* n-2 servers suffice instead of n-1.
 SuperQuorum == {S \in Quorum : Cardinality(S) >= Cardinality(Server) - 1}
 
 \* The term of the last entry in a log, or 0 if the log is empty.
@@ -168,29 +168,29 @@ CanVoteForProleptor(i, j, term) ==
 LastLog(xlog) == [term  |-> LastTerm(xlog),
                   index |-> Len(xlog)]
 
-\* term の集合。TLC では有限集合に置き換える。
+\* The set of terms. TLC replaces it with a finite set.
 Term == Nat
 
-\* term ごとの stage 列の記録である。base は列の最初の entry を作った時点の proleptor の log の
-\* 末尾 (index, term) で、同じ term の entry で共通である。
+\* A record of the stage sequence of each term. base is the last (index, term) of the proleptor's log when it created the first entry of the sequence,
+\* and it is common to all entries of the same term.
 EmptyStage == [baseIndex |-> 0, baseTerm |-> 0, values |-> << >>]
 
 HasStage(stages) == \E u \in Term : Len(stages[u].values) > 0
 
-\* entry を持つ最新の term。
+\* The latest term that has an entry.
 LatestStageTerm(stages) == Max({u \in Term : Len(stages[u].values) > 0})
 
-\* stage 列 s を canonicalize したときの log の末尾である。
+\* The end of the log when the stage sequence s is canonicalized.
 LastLogIfCanonicalized(u, s) == [term  |-> u,
                                  index |-> s.baseIndex + Len(s.values)]
 
-\* x \succeq y は log の末尾 x が y 以上に新しいことを表す (term, index の辞書式順)。
+\* x \succeq y means that the log end x is at least as up to date as y (lexicographic order on (term, index)).
 x \succeq y ==
     \/ x.term > y.term
     \/ /\ x.term = y.term
        /\ x.index >= y.index
 
-\* server i が term より前に持つ stage 列である。自分が proleptor の term は除く。
+\* The stage sequences that server i holds for terms before term. The terms in which i itself is the proleptor are excluded.
 PastStageLog(i, term) ==
     [u \in Term |-> IF u < term /\ ProleptorOf(u) /= i THEN stageLog[i][u] ELSE EmptyStage]
 
@@ -198,25 +198,25 @@ IsLastLogReadyForNewStage(lastLog, stages) ==
     \A u \in Term : Len(stages[u].values) > 0 =>
         lastLog \succeq LastLogIfCanonicalized(u, stages[u])
 
-\* 同じ term の 2 つの列は一方が他方の接頭辞なので、長い方をとる。
+\* Of two sequences of the same term, one is a prefix of the other, so take the longer one.
 LongerStage(a, b) == IF Len(a.values) >= Len(b.values) THEN a ELSE b
 
-\* StageEntryHolders(i, u, k) は Candidate i が term u の seq k の entry を持つと認める server の
-\* 集合である。
+\* StageEntryHolders(i, u, k) is the set of servers that Candidate i counts as holding the entry of
+\* term u with seq k.
 StageEntryHolders(i, u, k) ==
     {j \in Server : Len(voterStageLog[i][j][u].values) >= k} \cup {ProleptorOf(u)}
 
-\* Candidate i に報告された term u の最長の列である。
+\* The longest sequence of term u reported to Candidate i.
 LongestReported(i, u) ==
     CHOOSE s \in {voterStageLog[i][j][u] : j \in Server} :
         \A j \in Server : Len(voterStageLog[i][j][u].values) <= Len(s.values)
 
-\* Candidate i が canonicalize してよい term u の列の長さである。quorum が持つ最長の接頭辞に当たる。
+\* The length of the sequence of term u that Candidate i may canonicalize. It is the longest prefix held by a quorum.
 CanonicalizableLen(i, u) ==
     Max({0} \cup {k \in 1..Len(LongestReported(i, u).values) : StageEntryHolders(i, u, k) \in Quorum})
 
-\* CanonicalizableStages(i) は Candidate i が leader になるときに canonicalize してよい stage 列
-\* である。
+\* CanonicalizableStages(i) is the set of stage sequences that Candidate i may
+\* canonicalize when it becomes leader.
 CanonicalizableStages(i) ==
     [u \in Term |->
         LET s == LongestReported(i, u)
@@ -224,8 +224,8 @@ CanonicalizableStages(i) ==
             baseTerm  |-> s.baseTerm,
             values    |-> SubSeq(s.values, 1, CanonicalizableLen(i, u))]]
 
-\* entry の canonicalized は、stage entry 由来かどうかの記録で、どの動作もこの値を読まない
-\* (安全性の証明が、leader が作った entry と区別するために使う)。
+\* The canonicalized flag of an entry records whether it comes from a stage entry, and no action reads this value
+\* (the safety proof uses it to distinguish such entries from entries created by a leader).
 CanonicalLogEntries(stages, u) ==
     [k \in 1..Len(stages[u].values) |->
         [term          |-> u,
@@ -237,8 +237,8 @@ IsLogBehindStages(xlog, stages) ==
     /\ LET lt == LatestStageTerm(stages)
        IN ~(LastLog(xlog) \succeq LastLogIfCanonicalized(lt, stages[lt]))
 
-\* IsLogReadyForLeadership(xlog, stages) は xlog を持つ Candidate が leader
-\* になってよいことを表す。
+\* IsLogReadyForLeadership(xlog, stages) means that a Candidate holding xlog may become
+\* leader.
 IsLogReadyForLeadership(xlog, stages) ==
     LET lt == LatestStageTerm(stages)
         s  == stages[lt]
@@ -248,7 +248,7 @@ IsLogReadyForLeadership(xlog, stages) ==
               /\ s.baseIndex <= Len(xlog)
               /\ xlog[s.baseIndex].term = s.baseTerm
 
-\* Canonicalize(xlog, stages) は xlog と最新の stage のうち新しい方の log を返す。
+\* Canonicalize(xlog, stages) returns the more up-to-date log of xlog and the latest stage.
 Canonicalize(xlog, stages) ==
     LET lt == LatestStageTerm(stages)
     IN IF IsLogBehindStages(xlog, stages)
@@ -420,7 +420,7 @@ ClientRequest(i, v) ==
                       commitIndex, stageVars>>
     \/ /\ state[i] = Proleptor
        /\ votedFor[i] = i
-       \* 列が空なら base を log の末尾から決め、そうでなければ base はそのままにする。
+       \* If the sequence is empty, base is taken from the end of the log; otherwise base is kept.
        /\ LET u == currentTerm[i]
               s == stageLog[i][u]
               newStage == IF s.values = << >>
@@ -432,7 +432,7 @@ ClientRequest(i, v) ==
        /\ UNCHANGED <<messages, serverVars, candidateVars, leaderVars, logVars,
                       stageMatchSeq>>
 
-\* 受理されなければ応答は返らず 同じ entry を送り直す。
+\* If it is not accepted, no response is returned and the same entry is sent again.
 AppendStageEntries(i, j) ==
     /\ i /= j
     /\ state[i] = Proleptor
@@ -452,9 +452,9 @@ AppendStageEntries(i, j) ==
     /\ UNCHANGED <<serverVars, candidateVars, leaderVars,
                    logVars, stageVars>>
 
-\* StageAckedIndex(i) は SuperQuorum が受理した stage entry の log の index の最大である。受理した
-\* entry がなければ 0 である。stage entry は leader になった後に log の baseIndex + seq
-\* の位置に入る。
+\* StageAckedIndex(i) is the largest log index of a stage entry accepted by a SuperQuorum. If there is no accepted
+\* entry, it is 0. A stage entry is placed at position baseIndex + seq of the log after
+\* the server becomes leader.
 StageAckedIndex(i) ==
     LET s == stageLog[i][currentTerm[i]]
         \* The set of servers that agree up through seq.
@@ -484,7 +484,7 @@ AdvanceCommitIndex(i) ==
                   Max(agreeIndexes)
               ELSE
                   commitIndex[i]
-       \* leader i は SuperQuorum が受理した stage entry を即時コミットする。
+       \* Leader i immediately commits a stage entry accepted by a SuperQuorum.
        IN commitIndex' = [commitIndex EXCEPT ![i] =
                             Max({newCommitIndex, StageAckedIndex(i)})]
     /\ UNCHANGED <<messages, serverVars, candidateVars, leaderVars, log,
@@ -543,8 +543,8 @@ HandleRequestVoteResponse(i, j, m) ==
 \* Server i receives a RequestLeadership request from server j with
 \* m.mterm <= currentTerm[i].
 HandleRequestLeadershipRequest(i, j, m) ==
-    \* RequestLeadership の logOk は RequestVote の logOk に加えて投票者が持つ過去の stage entry
-    \* とも log の末尾を比べる。
+    \* The logOk of RequestLeadership, in addition to that of RequestVote, also compares the end of the log with the past stage entries
+    \* held by the voter.
     LET logOk == /\ \/ m.mlastLog.term > LastTerm(log[i])
                     \/ /\ m.mlastLog.term = LastTerm(log[i])
                        /\ m.mlastLog.index >= Len(log[i])
@@ -667,7 +667,7 @@ HandleAppendStageEntriesRequest(i, j, m) ==
     LET u == m.mterm
         e == m.mentry
         s == stageLog[i][u]
-        \* 既に持つ列を 1 つだけ延ばす entry か、既に持つ entry (再送) だけを受理する。
+        \* Accept only an entry that extends the sequence already held by exactly one, or an entry already held (a resend).
         isEntrySequential == Len(s.values) >= e.seq - 1
         newStage == IF Len(s.values) = e.seq - 1
                     THEN [baseIndex |-> e.baseIndex,
@@ -678,9 +678,9 @@ HandleAppendStageEntriesRequest(i, j, m) ==
                      /\ isEntrySequential
                      /\ Len(log[i]) = e.baseIndex
                      /\ LastTerm(log[i]) = e.baseTerm
-                     \* 過去の stage entry より古い log の上で受理すると
-                     \* CanonicalizableStages で数えられてしまい 不正な canonicalize
-                     \* を許してしまう。よって IsLastLogReadyForNewStage の確認が必要である。
+                     \* If an entry is accepted on a log older than a past stage entry, it would
+                     \* be counted in CanonicalizableStages, which would allow an invalid canonicalize.
+                     \* Therefore IsLastLogReadyForNewStage must be checked.
                      /\ IsLastLogReadyForNewStage(LastLog(log[i]),
                                                   PastStageLog(i, u))
     IN /\ m.mterm <= currentTerm[i]

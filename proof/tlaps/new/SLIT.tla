@@ -2,9 +2,9 @@
 (***************************************************************************)
 (* Typing invariant ITN of the full state (logs, stage logs, messages,     *)
 (* election records), proved inductive for the history-extended spec       *)
-(* PInit / PNext. stage log の構造不変条件 PF (stage 列の型、接頭辞、      *)
-(* メッセージとの整合) を含む。旧版の Fact B の K3, K4, K7 は列であること *)
-(* から自明になる。                                                        *)
+(* PInit / PNext. It includes the structural invariant PF of the stage log (the type of stage sequences, prefixes, *)
+(* and consistency with messages). K3, K4 and K7 of Fact B in the old version become trivial because *)
+(* stage entries are sequences.                                    *)
 (***************************************************************************)
 EXTENDS SLTypes
 
@@ -40,7 +40,7 @@ ASSUME MsgDistinct ==
 
 SetS == [baseIndex : Nat, baseTerm : Nat, values : Seq(Value)]
 
-\* a は b の接頭辞 (空でなければ base も同じ)。
+\* a is a prefix of b (if it is not empty, base is also the same).
 Ext(a, b) == /\ Len(a.values) <= Len(b.values)
              /\ \A k \in 1..Len(a.values) : a.values[k] = b.values[k]
              /\ Len(a.values) > 0 => a.baseIndex = b.baseIndex /\ a.baseTerm = b.baseTerm
@@ -138,7 +138,7 @@ LEMMA AppendStep ==
 <1>7. Ext(a, new)  BY <1>1, <1>3, <1>4 DEF Ext
 <1> QED BY <1>3, <1>4, <1>5, <1>6, <1>7
 
-\* stageLog が単調に伸びるステップ
+\* Steps in which stageLog grows monotonically
 Grow == \A i \in Server : \A u \in Nat : stageLog'[i][u] \in SetS /\ Ext(stageLog[i][u], stageLog'[i][u])
 
 LEMMA GrowUnchanged ==
@@ -146,7 +146,7 @@ LEMMA GrowUnchanged ==
   PROVE  Grow
 BY ExtRefl DEF PFa, Grow
 
-\* 伸びるステップで、すでにある項目は保たれる。
+\* In a growing step, the items that already exist are preserved.
 LEMMA OldStable ==
   ASSUME TypeOK, PF, Grow
   PROVE  /\ \A m \in DOMAIN messages : m.mtype = AppendStageEntriesRequest => ASEMsg(m)'
@@ -225,14 +225,14 @@ LEMMA OldStable ==
 
 
 -----------------------------------------------------------------------------
-(* PF の 1 ステップでの保存 *)
+(* Preservation of PF in one step *)
 
-\* 新しく送られるメッセージの条件
+\* Conditions on newly sent messages
 NewOK(m) == /\ m.mtype = AppendStageEntriesRequest => ASEMsg(m)'
             /\ m.mtype = AppendStageEntriesResponse => m.mmatchSeq \in Nat
             /\ m.mtype = RequestVoteResponse => RVMsg(m)'
 
-\* stage log が変わらず、term と state の動きが限られるステップ
+\* Steps in which the stage log does not change and the movement of term and state is limited
 FrameHyp0 ==
   /\ stageLog' = stageLog
   /\ voterStageLog' \in [Server -> [Server -> [Nat -> SetS]]]
@@ -308,7 +308,7 @@ LEMMA PFMsgs ==
   <2> QED BY <2>1, <2>2
 <1> QED BY <1>1, <1>2, <1>3
 
-\* voterStageLog の保存: 変わった項目は、応答メッセージの stage 列の写しである。
+\* Preservation of voterStageLog: a changed item is a copy of the stage sequence of a response message.
 LEMMA PFiStep ==
   ASSUME TypeOK, PF, Grow,
          voterStageLog' \in [Server -> [Server -> [Nat -> SetS]]],
@@ -331,7 +331,7 @@ LEMMA PFiStep ==
   <2> QED BY <2>1, <2>2, <2>3 DEF RVMsg
 <1> QED BY <1>1, <1>2
 
-\* 骨組みだけの動作 (stage に関係しない)
+\* Skeleton-only actions (unrelated to stage)
 NSN == \A m \in DOMAIN messages' :
           m \in DOMAIN messages \/ m.mtype \notin {RequestVoteResponse, AppendStageEntriesRequest, AppendStageEntriesResponse}
 
@@ -350,7 +350,7 @@ LEMMA PFFrame ==
 <1> QED BY <1>2, <1>3, <1>4 DEF PF
 
 -----------------------------------------------------------------------------
-(* log 側の型 (stage に依らない部分) *)
+(* Types on the log side (the part independent of stage) *)
 
 LMTy(m) ==
   /\ m.msource \in Server
@@ -379,9 +379,9 @@ LEMMA TypedLastTerm ==
 <1> QED BY <1>2, <1>3
 
 -----------------------------------------------------------------------------
-(* stage log が変わる動作 *)
+(* Actions that change the stage log *)
 
-\* ClientRequest (proleptor): 列を 1 つ延ばす。
+\* ClientRequest (proleptor): extend the sequence by one.
 LEMMA PFCreate ==
   ASSUME TypeOK, TypeOK', L1, PF,
          NEW i \in Server, NEW v \in Value, state[i] = Proleptor, votedFor[i] = i, ClientRequest(i, v)
@@ -503,7 +503,7 @@ LEMMA PFCreate ==
   <2> QED BY <1>6, <2>1, PFMsgs
 <1> QED BY <1>7, <1>8, <1>9, <1>10, <1>11, <1>12, <1>13, <1>14 DEF PF
 
-\* AppendStageEntries: 列の k 番目の entry を送る。
+\* AppendStageEntries: send the k-th entry of the sequence.
 LEMMA PFAppendSE ==
   ASSUME TypeOK, TypeOK', PF, NEW i \in Server, NEW j \in Server, AppendStageEntries(i, j)
   PROVE  PF'
@@ -551,7 +551,7 @@ LEMMA PFAppendSE ==
 <1>10. PFf' /\ PFg' /\ PFh'  BY <1>6, <1>9, PFMsgs
 <1> QED BY <1>7, <1>8, <1>10 DEF PF
 
-\* HandleRequestVoteRequest: 過去の term の列を報告する。
+\* HandleRequestVoteRequest: report the sequences of past terms.
 LEMMA PFHRVReq ==
   ASSUME TypeOK, TypeOK', PF, NEW i \in Server, NEW j \in Server, NEW m \in DOMAIN messages, HandleRequestVoteRequest(i, j, m)
   PROVE  PF'
@@ -609,7 +609,7 @@ LEMMA PFHRVReq ==
 <1>10. PFf' /\ PFg' /\ PFh'  BY <1>6, <1>9, PFMsgs
 <1> QED BY <1>7, <1>8, <1>10 DEF PF
 
-\* HandleRequestVoteResponse: 報告された列を longer で併合する。
+\* HandleRequestVoteResponse: merge the reported sequences with longer.
 LEMMA PFHRVResp ==
   ASSUME TypeOK, TypeOK', PF, NEW i \in Server, NEW j \in Server, NEW m \in DOMAIN messages,
          m.mtype = RequestVoteResponse, HandleRequestVoteResponse(i, j, m)
@@ -657,7 +657,7 @@ LEMMA PFHRVResp ==
 <1>11. PFf' /\ PFg' /\ PFh'  BY <1>7, <1>10, PFMsgs
 <1> QED BY <1>8, <1>9, <1>11 DEF PF
 
-\* HandleAppendStageEntriesRequest: 列を 1 つ延ばす (または再送を受け取る)。
+\* HandleAppendStageEntriesRequest: extend the sequence by one (or receive a resend).
 LEMMA PFHASEReq ==
   ASSUME TypeOK, TypeOK', PF, NEW i \in Server, NEW j \in Server, NEW m \in DOMAIN messages,
          m.mtype = AppendStageEntriesRequest, m.msource = j, m.mdest = i,
@@ -834,7 +834,7 @@ LEMMA PFHASEReq ==
 <1> QED BY <1>2, <1>3
 
 -----------------------------------------------------------------------------
-(* 候補者が集めた stage 列 *)
+(* Stage sequences collected by a candidate *)
 
 LEMMA FiniteMax ==
   ASSUME NEW S, IsFiniteSet(S), S # {}, NEW f(_), \A x \in S : f(x) \in Nat
@@ -916,7 +916,7 @@ LEMMA CanonStagesProps ==
 <1> QED BY <1>4, <1>6, <1>7 DEF SetS
 
 -----------------------------------------------------------------------------
-(* log 側 LP の 1 ステップでの保存 *)
+(* Preservation of the log-side LP in one step *)
 
 LEMMA L6Pres ==
   ASSUME L6, NEW S, DOMAIN messages' \subseteq DOMAIN messages \cup S, \A m \in S : LMTy(m)'
@@ -1179,7 +1179,7 @@ LEMMA LPHandleAEResp ==
 
 
 -----------------------------------------------------------------------------
-(* leader になる動作の log の型 *)
+(* Types of the log in the actions that make a server leader *)
 
 LEMMA CLEN ==
   ASSUME NEW Z, NEW u \in Nat, Z[u] \in SetS
@@ -1328,7 +1328,7 @@ LEMMA LPClientRequest ==
 <1> QED BY <1>1, <1>2 DEF ClientRequest
 
 -----------------------------------------------------------------------------
-(* 1 ステップでの ITN の保存 (動作ごと) *)
+(* Preservation of ITN in one step (per action) *)
 
 ProlCond ==
   /\ \A i \in Server : currentTerm'[i] >= currentTerm[i]
@@ -1345,7 +1345,7 @@ LEMMA PFGen ==
   <2> QED BY <2>1 DEF FrameHyp0, ProlCond
 <1> QED BY <1>1, PFFrame DEF PF
 
-\* state が高々 1 つの server で変わり、その server は Proleptor にならない動作
+\* Actions in which state changes at at most one server, and that server does not become Proleptor
 LEMMA ProlOK ==
   ASSUME TypeOK, TypeOK', NEW i \in Server, currentTerm' = currentTerm,
          \/ state' = state
@@ -1404,7 +1404,7 @@ LEMMA PFStatic ==
 <1>1. ProlCond  BY DEF ProlCond, TypeOK
 <1> QED BY <1>1, PFGen
 
-\* メッセージを 1 つ送るだけで、型が stage と無関係の動作
+\* Actions that only send one message whose type is unrelated to stage
 LEMMA ITNSendOnly ==
   ASSUME TypeOK, TypeOK', ITN, NEW m, Send(m),
          m.mtype \notin {RequestVoteResponse, AppendStageEntriesRequest, AppendStageEntriesResponse},

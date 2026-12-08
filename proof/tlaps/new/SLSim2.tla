@@ -1,6 +1,6 @@
 ------------------------------ MODULE SLSim2 ------------------------------
 (***************************************************************************)
-(* 続き: leader になる動作、ClientRequest、AppendStageEntries の写像。       *)
+(* Continued: the mapping of the actions that make a server leader, ClientRequest and AppendStageEntries. *)
 (***************************************************************************)
 EXTENDS SLSim1
 

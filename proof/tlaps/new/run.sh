@@ -1,7 +1,7 @@
 #!/bin/bash
-# 新チェーン (stageLog 版) を 1 モジュールずつ検査する。使い方: ./run.sh SLFacts SLElection ... SLBridge
-# 仕様: リポジトリ直下の prolepsis.tla (新)、../../spec/prolepsisold.tla (旧)。旧チェーンは ..。
-# 環境: TLAPM (既定 tlapm)、THREADS (既定 6)
+# Check the new chain (stageLog version) one module at a time. Usage: ./run.sh SLFacts SLElection ... SLBridge
+# Specifications: prolepsis.tla in the repository root (new), ../../spec/prolepsisold.tla (old). The old chain is in ..
+# Environment: TLAPM (default tlapm), THREADS (default 6)
 cd "$(dirname "$0")"
 mkdir -p ../logs-new
 TLAPM=${TLAPM:-tlapm}

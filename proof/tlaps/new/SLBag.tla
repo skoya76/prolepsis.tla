@@ -1,7 +1,7 @@
 ------------------------------ MODULE SLBag ------------------------------
 (***************************************************************************)
-(* メッセージの bag の写像 MapBag (RequestVote の応答の列を集合に直す) が    *)
-(* 単射であり、WithMessage / WithoutMessage と可換であること。              *)
+(* The message bag mapping MapBag (which turns the sequences in RequestVote responses into sets) *)
+(* is injective and commutes with WithMessage / WithoutMessage. *)
 (***************************************************************************)
 EXTENDS SLView
 
@@ -71,7 +71,7 @@ LEMMA MBVal ==
   <2> QED BY <2>1
 <1> QED BY <1>1, <1>2 DEF MapBag
 
-\* 新しいメッセージ (bag にない) を足す
+\* Add a new message (one not in the bag)
 LEMMA MapWithNew ==
   ASSUME NEW B, BagOK(B), NEW x, GM(x), x \notin DOMAIN B
   PROVE  MapBag(WithMessage(x, B)) = WithMessage(Fm(x), MapBag(B))

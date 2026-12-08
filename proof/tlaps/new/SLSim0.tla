@@ -1,6 +1,6 @@
 ------------------------------ MODULE SLSim0 ------------------------------
 (***************************************************************************)
-(* 写像後の状態 (SE, VSE, MB) が 1 ステップでどう変わるかの補題。            *)
+(* Lemmas on how the mapped state (SE, VSE, MB) changes in one step. *)
 (***************************************************************************)
 EXTENDS SLBag
 
@@ -64,7 +64,7 @@ LEMMA ViewLonger ==
 <1>1. a \in [Nat -> SetS]  BY <1>0 DEF PFa
 <1>2. M \in [Nat -> SetS]  BY <1>1 DEF LongerStage
 <1>3. \A w \in Nat : M[w] = a[w] \/ M[w] = b[w]  BY DEF LongerStage
-\* 2 つの列はどちらも proleptor の列の接頭辞なので、短い方は長い方の接頭辞である。
+\* Both sequences are prefixes of the proleptor's sequence, so the shorter one is a prefix of the longer one.
 <1>4. \A w \in Nat : Ext(a[w], M[w]) /\ Ext(b[w], M[w])
   <2> SUFFICES ASSUME NEW w \in Nat PROVE Ext(a[w], M[w]) /\ Ext(b[w], M[w])  OBVIOUS
   <2>1. a[w] \in SetS /\ b[w] \in SetS  BY <1>1
