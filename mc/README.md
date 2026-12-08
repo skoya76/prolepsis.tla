@@ -20,20 +20,29 @@ The protocol actions (all other definitions of `prolepsis.tla`) are unchanged. A
 - Definitions for a finite model: `Bound` (limits on terms, log length, number of messages, and copies of one message), `TermSet` (`Term <- TermSet`) and `PCycle` (the proleptor rotates; works for any number of servers).
 - Variants of `Next`: `McNext` (everything), `McNextNoDup` (no message duplication) and `McNextNoFault` (no Restart, and no message duplication or loss). A smaller variant allows a subset of the behaviors of a larger one, so a counterexample found in it is also a counterexample of the full specification.
 
+## Files
+
+`prolepsis_mc.tla` is the specification, `prolepsis_mc.cfg` is the model (3 servers, terms up to 3, logs up to 2, everything enabled), and this file is the instructions.
+
 ## Usage
 
 ```bash
-# Example: 4 workers, 8g heap
-JAR=/path/to/tla2tools.jar ./run.sh full_T3_L2.cfg
-# Random exploration
-JAR=/path/to/tla2tools.jar ./run.sh full_T4_L3_v2.cfg -simulate num=100000 -depth 200
+# Exhaustive search (breadth-first). Needs Java and tla2tools.jar.
+java -Xmx8g -XX:+UseParallelGC -cp /path/to/tla2tools.jar tlc2.TLC \
+  -workers auto -metadir /tmp/prolepsis_mc_states -config prolepsis_mc.cfg -deadlock prolepsis_mc.tla
+
+# Random exploration instead (fast, not exhaustive)
+java -Xmx8g -cp /path/to/tla2tools.jar tlc2.TLC -config prolepsis_mc.cfg -deadlock \
+  -simulate num=100000 -depth 200 prolepsis_mc.tla
 ```
 
-`mkcfg.sh` generates a `.cfg` with other bounds; its last argument is the number of servers (default 3).
-`smoke5.cfg` and `nofault_T2_L1_n5.cfg` are the smallest 5-server models. The n-1 super-quorum differs from a majority only from 5 servers on, so checking the fast path needs 5 servers.
-Logs go to `out/` and TLC state to `states/` (both are in `.gitignore`).
+To change the model, edit `prolepsis_mc.cfg`:
+
+- `NEXT`: `McNext` (everything), `McNextNoDup` (no message duplication) or `McNextNoFault` (no Restart, no duplication or loss).
+- `Server`: the number of servers. The n-1 super-quorum differs from a majority only from 5 servers on, so checking the fast path needs 5 servers (for example `Server = {1, 2, 3, 4, 5}`, `MaxTerm = 2`, `MaxLen = 1`, `MaxSeq = 1`, `MaxMsgs = 3`; the state space grows quickly).
+- `MaxTerm`, `MaxLen`, `MaxSeq`, `MaxMsgs`, `MaxCount`, `Value`: the bounds. Start small and enlarge them step by step.
 
 ## Checked so far
 
-`SANY` parses both specifications, and `smoke.cfg`, `full_T3_L2.cfg` and `smoke5.cfg` run without a violation in a few seconds of random exploration.
+`SANY` parses both specifications, and the default model and a 5-server model run without a violation in a few seconds of random exploration.
 No exhaustive run has been done yet.
