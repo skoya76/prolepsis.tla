@@ -29,13 +29,9 @@ The protocol actions (all other definitions of `prolepsis.tla`) are unchanged. A
 Run the commands from inside this directory (`mc/`).
 
 ```bash
-# Exhaustive search (breadth-first). Needs Java and tla2tools.jar.
+# Exhaustive breadth-first search. Needs Java and tla2tools.jar.
 java -Xmx8g -XX:+UseParallelGC -cp /path/to/tla2tools.jar tlc2.TLC \
   -workers auto -metadir /tmp/prolepsis_mc_states_$(date +%s) -config prolepsis_mc.cfg -deadlock prolepsis_mc.tla
-
-# Random exploration instead (fast, not exhaustive)
-java -Xmx8g -cp /path/to/tla2tools.jar tlc2.TLC -metadir /tmp/prolepsis_mc_sim_$(date +%s) -config prolepsis_mc.cfg -deadlock \
-  -simulate num=100000 -depth 200 prolepsis_mc.tla
 ```
 
 To change the model, edit `prolepsis_mc.cfg`:
@@ -47,4 +43,4 @@ To change the model, edit `prolepsis_mc.cfg`:
 ## Checked so far
 
 `SANY` parses both specifications, and TLC starts and runs the model.
-No exhaustive run has been done yet. Random exploration of the default model did not reach a commit within a minute, so it is no evidence for State Machine Safety; reaching a committed state needs a breadth-first search.
+No exhaustive run has been done yet.
