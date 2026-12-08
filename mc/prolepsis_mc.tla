@@ -1,7 +1,7 @@
 --------------------------------- MODULE prolepsis_mc ---------------------------------
 \* This is the model-checking version of the Prolepsis specification (prolepsis.tla).
 \* The history variables used only by the proof (elections, allLogs, voterLog, mlog,
-\* canonicalized) are removed. One ghost variable (committed) is added for the safety check.
+\* canonicalized) are removed. Two ghost variables (committed, violated) are added for the safety check.
 \*
 \* Copyright 2014 Diego Ongaro.
 \* This work is licensed under the Creative Commons Attribution-4.0

@@ -26,23 +26,25 @@ The protocol actions (all other definitions of `prolepsis.tla`) are unchanged. A
 
 ## Usage
 
+Run the commands from inside this directory (`mc/`).
+
 ```bash
 # Exhaustive search (breadth-first). Needs Java and tla2tools.jar.
 java -Xmx8g -XX:+UseParallelGC -cp /path/to/tla2tools.jar tlc2.TLC \
-  -workers auto -metadir /tmp/prolepsis_mc_states -config prolepsis_mc.cfg -deadlock prolepsis_mc.tla
+  -workers auto -metadir /tmp/prolepsis_mc_states_$(date +%s) -config prolepsis_mc.cfg -deadlock prolepsis_mc.tla
 
 # Random exploration instead (fast, not exhaustive)
-java -Xmx8g -cp /path/to/tla2tools.jar tlc2.TLC -config prolepsis_mc.cfg -deadlock \
+java -Xmx8g -cp /path/to/tla2tools.jar tlc2.TLC -metadir /tmp/prolepsis_mc_sim_$(date +%s) -config prolepsis_mc.cfg -deadlock \
   -simulate num=100000 -depth 200 prolepsis_mc.tla
 ```
 
 To change the model, edit `prolepsis_mc.cfg`:
 
 - `NEXT`: `McNext` (everything), `McNextNoDup` (no message duplication) or `McNextNoFault` (no Restart, no duplication or loss).
-- `Server`: the number of servers. The n-1 super-quorum differs from a majority only from 5 servers on, so checking the fast path needs 5 servers (for example `Server = {1, 2, 3, 4, 5}`, `MaxTerm = 2`, `MaxLen = 1`, `MaxSeq = 1`, `MaxMsgs = 3`; the state space grows quickly).
-- `MaxTerm`, `MaxLen`, `MaxSeq`, `MaxMsgs`, `MaxCount`, `Value`: the bounds. Start small and enlarge them step by step.
+- `Server`: the number of servers. The n-1 super-quorum differs from a majority only from 5 servers on, so checking the fast path needs 5 servers (for example `Server = {1, 2, 3, 4, 5}`, `MaxTerm = 3`, `MaxLen = 1`, `MaxSeq = 1`, `MaxMsgs = 3`; the state space grows quickly).
+- `MaxTerm`, `MaxLen`, `MaxSeq`, `MaxMsgs`, `MaxCount`, `Value`: the bounds. Start small and enlarge them step by step. Keep two values (`Value = {v1, v2}`): with one value, entries created separately look equal and a conflict between them cannot be seen. Keep `MaxCount >= 2`: with 1, message duplication has no effect.
 
 ## Checked so far
 
-`SANY` parses both specifications, and the default model and a 5-server model run without a violation in a few seconds of random exploration.
-No exhaustive run has been done yet.
+`SANY` parses both specifications, and TLC starts and runs the model.
+No exhaustive run has been done yet. Random exploration of the default model did not reach a commit within a minute, so it is no evidence for State Machine Safety; reaching a committed state needs a breadth-first search.
